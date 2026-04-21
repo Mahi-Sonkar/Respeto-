@@ -1,0 +1,28 @@
+{% extends 'base.html' %}
+{% block content %}
+<div class="form-card">
+    <h2>Store Settings</h2>
+    <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <div class="form-group">
+            <label for="id_store_name">Store Name</label>
+            {{ form.store_name }}
+            {% if form.store_name.help_text %}<span class="helptext">{{ form.store_name.help_text }}</span>{% endif %}
+        </div>
+        <div class="form-group">
+            <label for="id_store_logo">Store Logo</label>
+            {{ form.store_logo }}
+            {% if form.store_logo.help_text %}<span class="helptext">{{ form.store_logo.help_text }}</span>{% endif %}
+        </div>
+        <div class="form-group">
+            <label for="id_vip_threshold_amount">VIP Threshold Amount (₹)</label>
+            {{ form.vip_threshold_amount }}
+        </div>
+        <div class="form-group">
+            <label for="id_vip_discount_percent">VIP Discount (%)</label>
+            {{ form.vip_discount_percent }}
+        </div>
+        <button class="btn" type="submit">Save Changes</button>
+    </form>
+</div>
+{% endblock %}

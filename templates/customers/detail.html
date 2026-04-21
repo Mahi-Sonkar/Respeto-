@@ -1,0 +1,118 @@
+<!-- templates/customers/customer_detail.html -->
+{% extends 'base.html' %}
+{% load static humanize %}
+
+{% block title %}{{ customer.name }} - Customer Details{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>{{ customer.name }}</h1>
+        <p class="text-muted">
+            {% if customer.customer_type == 'vip' %}
+            <span class="vip-badge">VIP Customer</span>
+            {% endif %}
+            Member since {{ customer.created_at|date:"M d, Y" }}
+        </p>
+    </div>
+    <div class="header-actions">
+        <a href="{% url 'customers:edit_customer' customer.pk %}" class="btn">Edit</a>
+        <a href="{% url 'billing:create_invoice' %}?customer={{ customer.pk }}" class="btn btn-primary">Create Invoice</a>
+    </div>
+</div>
+
+<div class="customer-details-grid">
+    <div class="card customer-info-card">
+        <div class="card-header">
+            <h2>Customer Information</h2>
+        </div>
+        <div class="card-body">
+            <div class="customer-avatar-large">
+                {% if customer.photo %}
+                <img src="{{ customer.photo.url }}" alt="{{ customer.name }}">
+                {% else %}
+                <div class="avatar-placeholder-large">{{ customer.name|slice:":1"|upper }}</div>
+                {% endif %}
+            </div>
+            
+            <div class="info-group">
+                <div class="info-label">Phone</div>
+                <div class="info-value">{{ customer.phone }}</div>
+            </div>
+            
+            <div class="info-group">
+                <div class="info-label">Email</div>
+                <div class="info-value">{{ customer.email|default:"-" }}</div>
+            </div>
+            
+            <div class="info-group">
+                <div class="info-label">Address</div>
+                <div class="info-value">{{ customer.address|linebreaksbr|default:"-" }}</div>
+            </div>
+            
+            <div class="info-group">
+                <div class="info-label">Customer Type</div>
+                <div class="info-value">
+                    {% if customer.customer_type == 'vip' %}
+                    <span class="vip-badge">VIP</span>
+                    {% else %}
+                    Regular
+                    {% endif %}
+                </div>
+            </div>
+            
+            <div class="info-group">
+                <div class="info-label">Total Spent</div>
+                <div class="info-value">₹{{ customer.total_purchases|floatformat:2|intcomma|default:"0.00" }}</div>
+            </div>
+            
+            {% if customer.vip_details %}
+            <div class="info-group">
+                <div class="info-label">VIP Since</div>
+                <div class="info-value">{{ customer.vip_details.vip_since|date:"M d, Y" }}</div>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+    
+    <div class="card">
+        <div class="card-header">
+            <h2>Recent Visits</h2>
+        </div>
+        <div class="card-body">
+            <div class="table-responsive">
+                <table class="data-table">
+                    <thead>
+                        <tr>
+                            <th>Date</th>
+                            <th>Invoice #</th>
+                            <th>Amount</th>
+                            <th>Status</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for visit in recent_visits %}
+                        <tr>
+                            <td>{{ visit.visit_date|date:"M d, Y" }}</td>
+                            <td>
+                                {% if visit.invoice_id %}
+                                <a href="{% url 'billing:view_invoice' visit.invoice_id %}">#{{ visit.invoice_id }}</a>
+                                {% else %}-{% endif %}
+                            </td>
+                            <td>₹{{ visit.amount_spent|floatformat:2 }}</td>
+                            <td>
+                                <span class="status-badge status-paid">Paid</span>
+                            </td>
+                        </tr>
+                        {% empty %}
+                        <tr>
+                            <td colspan="4" class="text-center">No recent visits found</td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,512 @@
+{% extends "shop/base.html" %}
+
+{% block title %}Invoice - RESPETO{% endblock %}
+
+{% block extra_css %}
+<style>
+    .invoice-container {
+        background: white;
+        padding: 2rem;
+        border-radius: 15px;
+        margin-top: 1rem;
+    }
+
+    .invoice-header {
+        text-align: center;
+        margin-bottom: 2rem;
+        padding-bottom: 1rem;
+        border-bottom: 2px solid #667eea;
+    }
+
+    .invoice-header h2 {
+        color: #667eea;
+        margin-bottom: 0.5rem;
+    }
+
+    .customer-info {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+        margin-bottom: 2rem;
+    }
+
+    .form-group {
+        margin-bottom: 1rem;
+    }
+
+    label {
+        display: block;
+        margin-bottom: 0.5rem;
+        color: #333;
+        font-weight: 600;
+    }
+
+    input, select {
+        width: 100%;
+        padding: 0.75rem;
+        border: 2px solid #ddd;
+        border-radius: 5px;
+        font-size: 1rem;
+    }
+
+    input:focus {
+        outline: none;
+        border-color: #667eea;
+    }
+
+    .items-section {
+        margin: 2rem 0;
+    }
+
+    .item-row {
+        display: grid;
+        grid-template-columns: 2fr 1fr 1fr 1fr auto;
+        gap: 0.5rem;
+        margin-bottom: 1rem;
+        align-items: end;
+    }
+
+    .item-row input {
+        padding: 0.75rem;
+    }
+
+    .btn-small {
+        padding: 0.75rem 1rem;
+        border: none;
+        border-radius: 5px;
+        cursor: pointer;
+        font-size: 0.9rem;
+        transition: all 0.3s;
+    }
+
+    .btn-add {
+        background: #28a745;
+        color: white;
+    }
+
+    .btn-remove {
+        background: #dc3545;
+        color: white;
+    }
+
+    .totals-section {
+        margin: 2rem 0;
+        padding: 1rem;
+        background: #f8f9fa;
+        border-radius: 5px;
+    }
+
+    .total-row {
+        display: flex;
+        justify-content: space-between;
+        margin: 0.5rem 0;
+        font-size: 1.1rem;
+    }
+
+    .total-row.grand-total {
+        font-size: 1.3rem;
+        font-weight: bold;
+        color: #667eea;
+        border-top: 2px solid #667eea;
+        padding-top: 0.5rem;
+        margin-top: 1rem;
+    }
+
+    .discount-section {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 1rem;
+        margin: 1rem 0;
+    }
+
+    .action-buttons {
+        display: flex;
+        gap: 1rem;
+        justify-content: center;
+        margin-top: 2rem;
+    }
+
+    .vip-badge {
+        display: inline-block;
+        padding: 0.5rem 1rem;
+        background: #ffd700;
+        color: #333;
+        border-radius: 20px;
+        font-weight: bold;
+        margin-left: 1rem;
+    }
+
+    #webcamModal {
+        display: none;
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background: rgba(0,0,0,0.8);
+        z-index: 1000;
+        justify-content: center;
+        align-items: center;
+    }
+
+    .modal-content {
+        background: white;
+        padding: 2rem;
+        border-radius: 15px;
+        text-align: center;
+    }
+
+    #webcam {
+        border: 2px solid #667eea;
+        border-radius: 10px;
+        margin: 1rem 0;
+    }
+
+    .modal-buttons {
+        display: flex;
+        gap: 1rem;
+        justify-content: center;
+        margin-top: 1rem;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="invoice-container">
+    <div class="invoice-header">
+        <h2>Create Invoice</h2>
+        <p>Fill in customer and item details</p>
+    </div>
+
+    <form id="invoiceForm">
+        <div class="customer-info">
+            <div class="form-group">
+                <label for="customerName">Customer Name *</label>
+                <input type="text" id="customerName" required>
+            </div>
+            <div class="form-group">
+                <label for="phoneNumber">Phone Number *</label>
+                <input type="tel" id="phoneNumber" required>
+                <span id="vipStatus"></span>
+            </div>
+            <div class="form-group">
+                <label for="invoiceDate">Date</label>
+                <input type="date" id="invoiceDate" value="{{ today }}" readonly>
+            </div>
+        </div>
+
+        <div class="items-section">
+            <h3>Items</h3>
+            <div id="itemsContainer">
+                <div class="item-row">
+                    <input type="text" placeholder="Item Name" class="item-name" required>
+                    <input type="number" placeholder="Quantity" class="item-quantity" value="1" min="1" required>
+                    <input type="number" placeholder="Price" class="item-price" step="0.01" min="0" required>
+                    <input type="number" placeholder="Total" class="item-total" readonly>
+                    <button type="button" class="btn-small btn-remove" onclick="removeItem(this)">Remove</button>
+                </div>
+            </div>
+            <button type="button" class="btn-small btn-add" onclick="addItem()">Add Item</button>
+        </div>
+
+        <div class="totals-section">
+            <div class="total-row">
+                <span>Subtotal:</span>
+                <span id="subtotal">₹0.00</span>
+            </div>
+            <div class="discount-section">
+                <div class="form-group">
+                    <label for="discountPercentage">VIP Discount (%)</label>
+                    <input type="number" id="discountPercentage" value="0" min="0" max="100" step="0.01" readonly>
+                </div>
+                <button type="button" class="btn btn-primary" onclick="applyDiscount()">Apply Discount</button>
+            </div>
+            <div class="total-row">
+                <span>Discount Amount:</span>
+                <span id="discountAmount">₹0.00</span>
+            </div>
+            <div class="total-row grand-total">
+                <span>Total:</span>
+                <span id="grandTotal">₹0.00</span>
+            </div>
+        </div>
+
+        <div class="action-buttons">
+            <button type="submit" class="btn btn-primary">Save Invoice</button>
+            <button type="button" class="btn btn-secondary" onclick="printBill()">Print Bill</button>
+        </div>
+    </form>
+</div>
+
+<!-- Webcam Modal -->
+<div id="webcamModal">
+    <div class="modal-content">
+        <h3>Face Recognition</h3>
+        <video id="webcam" width="640" height="480" autoplay></video>
+        <div class="modal-buttons">
+            <button class="btn btn-primary" onclick="captureAndMatch()">Capture & Match</button>
+            <button class="btn btn-danger" onclick="closeWebcam()">Close</button>
+        </div>
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+let capturedFaceData = null;
+let stream = null;
+
+// Check VIP status when phone number is entered
+document.getElementById('phoneNumber').addEventListener('blur', async function() {
+    const phoneNumber = this.value.trim();
+    if (!phoneNumber) return;
+
+    try {
+        const response = await fetch('{% url "shop:check_vip" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify({ phone_number: phoneNumber })
+        });
+
+        const data = await response.json();
+        
+        if (data.exists && data.is_vip) {
+            document.getElementById('vipStatus').innerHTML = '<span class="vip-badge">VIP Customer</span>';
+            document.getElementById('discountPercentage').value = data.vip_discount;
+            document.getElementById('customerName').value = data.name;
+            alert(data.message);
+        } else if (data.exists) {
+            document.getElementById('vipStatus').innerHTML = '';
+            document.getElementById('customerName').value = data.name;
+        } else {
+            document.getElementById('vipStatus').innerHTML = '';
+            // Try face recognition if phone not found
+            openWebcam();
+        }
+    } catch (error) {
+        console.error('Error checking VIP status:', error);
+    }
+});
+
+// Calculate item total
+document.getElementById('itemsContainer').addEventListener('input', function(e) {
+    if (e.target.classList.contains('item-quantity') || e.target.classList.contains('item-price')) {
+        const row = e.target.closest('.item-row');
+        const quantity = parseFloat(row.querySelector('.item-quantity').value) || 0;
+        const price = parseFloat(row.querySelector('.item-price').value) || 0;
+        const total = quantity * price;
+        row.querySelector('.item-total').value = total.toFixed(2);
+        calculateTotals();
+    }
+});
+
+function addItem() {
+    const container = document.getElementById('itemsContainer');
+    const newRow = document.createElement('div');
+    newRow.className = 'item-row';
+    newRow.innerHTML = `
+        <input type="text" placeholder="Item Name" class="item-name" required>
+        <input type="number" placeholder="Quantity" class="item-quantity" value="1" min="1" required>
+        <input type="number" placeholder="Price" class="item-price" step="0.01" min="0" required>
+        <input type="number" placeholder="Total" class="item-total" readonly>
+        <button type="button" class="btn-small btn-remove" onclick="removeItem(this)">Remove</button>
+    `;
+    container.appendChild(newRow);
+}
+
+function removeItem(button) {
+    button.closest('.item-row').remove();
+    calculateTotals();
+}
+
+function calculateTotals() {
+    const items = document.querySelectorAll('.item-row');
+    let subtotal = 0;
+
+    items.forEach(item => {
+        const total = parseFloat(item.querySelector('.item-total').value) || 0;
+        subtotal += total;
+    });
+
+    document.getElementById('subtotal').textContent = '₹' + subtotal.toFixed(2);
+    applyDiscount();
+}
+
+function applyDiscount() {
+    const subtotal = parseFloat(document.getElementById('subtotal').textContent.replace('₹', '')) || 0;
+    const discountPercentage = parseFloat(document.getElementById('discountPercentage').value) || 0;
+    const discountAmount = (subtotal * discountPercentage) / 100;
+    const grandTotal = subtotal - discountAmount;
+
+    document.getElementById('discountAmount').textContent = '₹' + discountAmount.toFixed(2);
+    document.getElementById('grandTotal').textContent = '₹' + grandTotal.toFixed(2);
+}
+
+async function openWebcam() {
+    try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        document.getElementById('webcam').srcObject = stream;
+        document.getElementById('webcamModal').style.display = 'flex';
+    } catch (error) {
+        console.error('Error accessing webcam:', error);
+        alert('Could not access webcam');
+    }
+}
+
+function closeWebcam() {
+    if (stream) {
+        stream.getTracks().forEach(track => track.stop());
+    }
+    document.getElementById('webcamModal').style.display = 'none';
+}
+
+async function captureAndMatch() {
+    const video = document.getElementById('webcam');
+    const canvas = document.createElement('canvas');
+    canvas.width = video.videoWidth;
+    canvas.height = video.videoHeight;
+    canvas.getContext('2d').drawImage(video, 0, 0);
+    
+    const imageData = canvas.toDataURL('image/jpeg');
+
+    try {
+        const response = await fetch('{% url "shop:match_face" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify({ image: imageData })
+        });
+
+        const data = await response.json();
+
+        if (data.match_found) {
+            document.getElementById('customerName').value = data.name;
+            document.getElementById('phoneNumber').value = data.phone_number;
+            document.getElementById('discountPercentage').value = data.vip_discount;
+            document.getElementById('vipStatus').innerHTML = '<span class="vip-badge">VIP Customer</span>';
+            alert(data.message);
+            closeWebcam();
+        } else {
+            alert('No VIP customer recognized. Please enter details manually.');
+            closeWebcam();
+        }
+    } catch (error) {
+        console.error('Error matching face:', error);
+        alert('Error during face recognition');
+    }
+}
+
+// Submit invoice
+document.getElementById('invoiceForm').addEventListener('submit', async function(e) {
+    e.preventDefault();
+
+    const customerName = document.getElementById('customerName').value;
+    const phoneNumber = document.getElementById('phoneNumber').value;
+    const subtotal = parseFloat(document.getElementById('subtotal').textContent.replace('₹', ''));
+    const discountPercentage = parseFloat(document.getElementById('discountPercentage').value);
+    const discountAmount = parseFloat(document.getElementById('discountAmount').textContent.replace('₹', ''));
+    const total = parseFloat(document.getElementById('grandTotal').textContent.replace('₹', ''));
+
+    const items = [];
+    document.querySelectorAll('.item-row').forEach(row => {
+        items.push({
+            name: row.querySelector('.item-name').value,
+            quantity: parseInt(row.querySelector('.item-quantity').value),
+            price: parseFloat(row.querySelector('.item-price').value),
+            total: parseFloat(row.querySelector('.item-total').value)
+        });
+    });
+
+    // Capture face if total is high enough
+    if (total >= 10000) {
+        await captureFace();
+    }
+
+    try {
+        const response = await fetch('{% url "shop:save_invoice" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify({
+                customer_name: customerName,
+                phone_number: phoneNumber,
+                items: items,
+                subtotal: subtotal,
+                discount_percentage: discountPercentage,
+                discount_amount: discountAmount,
+                total: total,
+                face_data: capturedFaceData
+            })
+        });
+
+        const data = await response.json();
+
+        if (data.success) {
+            alert(data.message + '\nInvoice Number: ' + data.invoice_number);
+            if (data.vip_upgraded) {
+                alert('Customer upgraded to VIP status!');
+            }
+            window.location.reload();
+        } else {
+            alert('Error: ' + (data.error || 'Unknown error'));
+        }
+    } catch (error) {
+        console.error('Error saving invoice:', error);
+        alert('Error saving invoice');
+    }
+});
+
+async function captureFace() {
+    try {
+        stream = await navigator.mediaDevices.getUserMedia({ video: true });
+        const video = document.createElement('video');
+        video.srcObject = stream;
+        video.play();
+
+        // Wait for video to be ready
+        await new Promise(resolve => {
+            video.onloadedmetadata = resolve;
+        });
+
+        // Capture after a moment
+        await new Promise(resolve => setTimeout(resolve, 1000));
+
+        const canvas = document.createElement('canvas');
+        canvas.width = video.videoWidth;
+        canvas.height = video.videoHeight;
+        canvas.getContext('2d').drawImage(video, 0, 0);
+        
+        const imageData = canvas.toDataURL('image/jpeg');
+
+        const response = await fetch('{% url "shop:capture_face" %}', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json',
+                'X-CSRFToken': '{{ csrf_token }}'
+            },
+            body: JSON.stringify({ image: imageData })
+        });
+
+        const data = await response.json();
+        if (data.success) {
+            capturedFaceData = data.face_encoding;
+        }
+
+        stream.getTracks().forEach(track => track.stop());
+    } catch (error) {
+        console.error('Error capturing face:', error);
+    }
+}
+
+function printBill() {
+    window.print();
+}
+</script>
+{% endblock %}

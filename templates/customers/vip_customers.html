@@ -1,0 +1,67 @@
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}VIP Customers - RESPETO{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <div>
+        <h1>VIP Customers</h1>
+        <p class="text-muted">List of all VIP customers with their purchase history</p>
+    </div>
+    <div class="header-actions">
+        <a href="{% url 'customers:check_vip' %}" class="btn btn-primary">Check VIP Status</a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-body">
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Customer</th>
+                        <th>Phone</th>
+                        <th>Total Spent</th>
+                        <th>VIP Since</th>
+                        <th>Last Visit</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for customer in vip_customers %}
+                    <tr>
+                        <td>
+                            <div class="customer-info">
+                                {% if customer.photo %}
+                                <img src="{{ customer.photo.url }}" alt="{{ customer.name }}" class="customer-avatar">
+                                {% else %}
+                                <div class="avatar-placeholder">{{ customer.name|slice:":1"|upper }}</div>
+                                {% endif %}
+                                <div>
+                                    <div>{{ customer.name }}</div>
+                                    <small class="text-muted">{{ customer.email|default:"" }}</small>
+                                </div>
+                            </div>
+                        </td>
+                        <td>{{ customer.phone }}</td>
+                        <td>₹{{ customer.total_purchases|floatformat:2|intcomma }}</td>
+                        <td>{{ customer.vip_details.vip_since|date:"M d, Y" }}</td>
+                        <td>{{ customer.last_visit|date:"M d, Y"|default:"Never" }}</td>
+                        <td>
+                            <a href="{% url 'customers:customer_detail' customer.pk %}" class="btn btn-sm">View</a>
+                            <a href="{% url 'billing:create_invoice' %}?customer={{ customer.pk }}" 
+                               class="btn btn-sm btn-primary">New Invoice</a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center">No VIP customers found</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+{% endblock %}

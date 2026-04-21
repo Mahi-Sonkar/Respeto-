@@ -1,0 +1,189 @@
+{% extends "shop/base.html" %}
+
+{% block title %}Customer Details - RESPETO{% endblock %}
+
+{% block extra_css %}
+<style>
+    .details-container {
+        background: white;
+        padding: 2rem;
+        border-radius: 15px;
+        margin-top: 1rem;
+    }
+
+    .section-header {
+        color: #667eea;
+        margin: 2rem 0 1rem 0;
+        padding-bottom: 0.5rem;
+        border-bottom: 2px solid #667eea;
+    }
+
+    .customer-table {
+        width: 100%;
+        border-collapse: collapse;
+        margin: 1rem 0;
+    }
+
+    .customer-table th {
+        background: #667eea;
+        color: white;
+        padding: 1rem;
+        text-align: left;
+        font-weight: 600;
+    }
+
+    .customer-table td {
+        padding: 0.75rem 1rem;
+        border-bottom: 1px solid #ddd;
+    }
+
+    .customer-table tr:hover {
+        background: #f8f9fa;
+    }
+
+    .vip-badge {
+        display: inline-block;
+        padding: 0.25rem 0.75rem;
+        background: #ffd700;
+        color: #333;
+        border-radius: 15px;
+        font-size: 0.8rem;
+        font-weight: bold;
+    }
+
+    .no-customers {
+        text-align: center;
+        padding: 2rem;
+        color: #666;
+        font-style: italic;
+    }
+
+    .tabs {
+        display: flex;
+        gap: 1rem;
+        margin-bottom: 2rem;
+        border-bottom: 2px solid #ddd;
+    }
+
+    .tab {
+        padding: 1rem 2rem;
+        cursor: pointer;
+        border: none;
+        background: none;
+        font-size: 1rem;
+        font-weight: 600;
+        color: #666;
+        border-bottom: 3px solid transparent;
+        transition: all 0.3s;
+    }
+
+    .tab.active {
+        color: #667eea;
+        border-bottom-color: #667eea;
+    }
+
+    .tab-content {
+        display: none;
+    }
+
+    .tab-content.active {
+        display: block;
+    }
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="details-container">
+    <h2 style="text-align: center; color: #667eea;">Customer Details</h2>
+
+    <div class="tabs">
+        <button class="tab active" onclick="switchTab('vip')">VIP Customers</button>
+        <button class="tab" onclick="switchTab('regular')">Regular Customers</button>
+    </div>
+
+    <div id="vipTab" class="tab-content active">
+        <h3 class="section-header">VIP Customers</h3>
+        {% if vip_customers %}
+        <table class="customer-table">
+            <thead>
+                <tr>
+                    <th>Customer ID</th>
+                    <th>Name</th>
+                    <th>Phone Number</th>
+                    <th>Total Spent</th>
+                    <th>Status</th>
+                    <th>Registered On</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for customer in vip_customers %}
+                <tr>
+                    <td>{{ customer.customer_id }}</td>
+                    <td>{{ customer.name }}</td>
+                    <td>{{ customer.phone_number }}</td>
+                    <td>₹{{ customer.total_spent }}</td>
+                    <td><span class="vip-badge">VIP</span></td>
+                    <td>{{ customer.created_at|date:"d M, Y" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="no-customers">No VIP customers yet</p>
+        {% endif %}
+    </div>
+
+    <div id="regularTab" class="tab-content">
+        <h3 class="section-header">Regular Customers</h3>
+        {% if regular_customers %}
+        <table class="customer-table">
+            <thead>
+                <tr>
+                    <th>Customer ID</th>
+                    <th>Name</th>
+                    <th>Phone Number</th>
+                    <th>Total Spent</th>
+                    <th>Registered On</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for customer in regular_customers %}
+                <tr>
+                    <td>{{ customer.customer_id }}</td>
+                    <td>{{ customer.name }}</td>
+                    <td>{{ customer.phone_number }}</td>
+                    <td>₹{{ customer.total_spent }}</td>
+                    <td>{{ customer.created_at|date:"d M, Y" }}</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+        {% else %}
+        <p class="no-customers">No regular customers yet</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function switchTab(tabName) {
+    // Hide all tabs
+    document.querySelectorAll('.tab-content').forEach(tab => {
+        tab.classList.remove('active');
+    });
+    document.querySelectorAll('.tab').forEach(tab => {
+        tab.classList.remove('active');
+    });
+
+    // Show selected tab
+    if (tabName === 'vip') {
+        document.getElementById('vipTab').classList.add('active');
+        document.querySelectorAll('.tab')[0].classList.add('active');
+    } else {
+        document.getElementById('regularTab').classList.add('active');
+        document.querySelectorAll('.tab')[1].classList.add('active');
+    }
+}
+</script>
+{% endblock %}

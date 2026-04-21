@@ -1,0 +1,42 @@
+{% extends 'base.html' %}
+{% block content %}
+<h2>VIP Customers (Active)</h2>
+<table>
+    <tr><th>VIP ID</th><th>Name</th><th>Phone</th><th>Expires</th><th>Action</th></tr>
+    {% for v in vips %}
+    <tr>
+        <td>{{ v.vip_id }}</td>
+        <td>{{ v.customer.name }}</td>
+        <td>{{ v.customer.phone }}</td>
+        <td>{{ v.expires_at|date:'Y-m-d' }}</td>
+        <td>
+            <form method="post" action="{% url 'delete_vip' v.pk %}" onsubmit="return confirm('Delete VIP record?')">
+                {% csrf_token %}
+                <button class="btn danger" type="submit">Delete</button>
+            </form>
+        </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="5">No VIP customers</td></tr>
+    {% endfor %}
+</table>
+<h2>All Customers (Billing below VIP threshold)</h2>
+<table>
+    <tr><th>Name</th><th>Phone</th><th>Email</th><th>Action</th></tr>
+    {% for c in customers %}
+    <tr>
+        <td>{{ c.name }}</td>
+        <td>{{ c.phone }}</td>
+        <td>{{ c.email }}</td>
+        <td>
+            <form method="post" action="{% url 'delete_customer' c.pk %}" onsubmit="return confirm('Delete customer?')">
+                {% csrf_token %}
+                <button class="btn danger" type="submit">Delete</button>
+            </form>
+        </td>
+    </tr>
+    {% empty %}
+    <tr><td colspan="4">No customers</td></tr>
+    {% endfor %}
+</table>
+{% endblock %}

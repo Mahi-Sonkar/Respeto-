@@ -1,0 +1,21 @@
+body{font-family:Arial,Helvetica,sans-serif;margin:0;color:#222}
+.header{display:flex;justify-content:space-between;align-items:center;padding:12px 16px;background:#f3f3f3;border-bottom:1px solid #ddd}
+.brand{font-weight:700}
+nav a{margin-right:10px;text-decoration:none;color:#333}
+.container{padding:16px}
+.btn{padding:8px 12px;border:1px solid #333;background:#fff;color:#333;text-decoration:none;margin-right:8px;cursor:pointer}
+.btn.primary{background:#333;color:#fff}
+.btn.danger{background:#d33;color:#fff;border-color:#d33}
+.home{text-align:center}
+.logo{max-width:280px}
+.actions{margin-top:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px}
+.card{display:block;padding:24px;border:1px solid #ddd;border-radius:6px;text-decoration:none;color:#222;background:#fafafa}
+.card.disabled{pointer-events:none;opacity:.6}
+.form-card{max-width:600px;margin:0 auto;border:1px solid #ddd;border-radius:6px;padding:16px;background:#fff}
+label{display:block;margin-top:10px}
+input{width:100%;padding:8px;margin-top:4px;border:1px solid #ccc;border-radius:4px}
+.row{display:grid;grid-template-columns:2fr 1fr 1fr auto;gap:8px;align-items:center;margin-top:8px}
+.error{background:#fee;color:#a00;padding:8px;border:1px solid #a00;border-radius:4px;margin-bottom:8px}
+table{width:100%;border-collapse:collapse;margin-top:12px}
+th,td{border:1px solid #ddd;padding:8px;text-align:left}

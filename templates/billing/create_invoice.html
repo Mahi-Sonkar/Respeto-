@@ -1,0 +1,210 @@
+{% extends 'base.html' %}
+{% load static %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="card">
+        <div class="card-header bg-primary text-white">
+            <h4 class="mb-0">Create New Invoice</h4>
+        </div>
+        <div class="card-body">
+            <form method="post" id="invoiceForm">
+                {% csrf_token %}
+                
+                <!-- Customer Information -->
+                <div class="row mb-4">
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="customer_name">Customer Name *</label>
+                            <input type="text" class="form-control" id="customer_name" name="customer_name" required>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="form-group">
+                            <label for="phone">Phone Number *</label>
+                            <div class="input-group">
+                                <input type="text" class="form-control" id="phone" name="phone" required>
+                                <button type="button" class="btn btn-outline-secondary" id="checkVipBtn">
+                                    <i class="fas fa-crown"></i> Check VIP Status
+                                </button>
+                            </div>
+                            <small id="vipStatus" class="form-text"></small>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Invoice Items -->
+                <div class="table-responsive mb-4">
+                    <table class="table" id="itemsTable">
+                        <thead class="thead-light">
+                            <tr>
+                                <th>Item Name</th>
+                                <th>Quantity</th>
+                                <th>Price (₹)</th>
+                                <th>Total (₹)</th>
+                                <th>Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr class="item-row">
+                                <td><input type="text" name="item_name" class="form-control item-name" required></td>
+                                <td><input type="number" name="item_qty" class="form-control item-qty" value="1" min="1" required></td>
+                                <td><input type="number" name="item_price" class="form-control item-price" step="0.01" min="0" required></td>
+                                <td><input type="text" class="form-control item-total" readonly></td>
+                                <td><button type="button" class="btn btn-danger btn-sm remove-item"><i class="fas fa-trash"></i></button></td>
+                            </tr>
+                        </tbody>
+                        <tfoot>
+                            <tr>
+                                <td colspan="5">
+                                    <button type="button" class="btn btn-success btn-sm" id="addItem">
+                                        <i class="fas fa-plus"></i> Add Item
+                                    </button>
+                                </td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+
+                <!-- Totals -->
+                <div class="row justify-content-end">
+                    <div class="col-md-4">
+                        <table class="table">
+                            <tr>
+                                <th>Subtotal:</th>
+                                <td class="text-right" id="subtotal">₹0.00</td>
+                            </tr>
+                            <tr id="discountRow" style="display: none;">
+                                <th>VIP Discount:</th>
+                                <td class="text-right text-danger" id="discount">-₹0.00</td>
+                            </tr>
+                            <tr class="table-active">
+                                <th>Total:</th>
+                                <th class="text-right" id="total">₹0.00</th>
+                            </tr>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <div class="text-right mt-4">
+                    <button type="submit" class="btn btn-primary btn-lg">
+                        <i class="fas fa-save"></i> Create Invoice
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Hidden template for new row -->
+<template id="itemTemplate">
+    <tr class="item-row">
+        <td><input type="text" name="item_name" class="form-control item-name" required></td>
+        <td><input type="number" name="item_qty" class="form-control item-qty" value="1" min="1" required></td>
+        <td><input type="number" name="item_price" class="form-control item-price" step="0.01" min="0" required></td>
+        <td><input type="text" class="form-control item-total" readonly></td>
+        <td><button type="button" class="btn btn-danger btn-sm remove-item"><i class="fas fa-trash"></i></button></td>
+    </tr>
+</template>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+$(document).ready(function() {
+    // Add new item row
+    $('#addItem').click(function() {
+        const template = document.getElementById('itemTemplate');
+        const newRow = template.content.cloneNode(true);
+        $('#itemsTable tbody').append(newRow);
+    });
+
+    // Remove item row
+    $(document).on('click', '.remove-item', function() {
+        if ($('.item-row').length > 1) {
+            $(this).closest('tr').remove();
+            calculateTotals();
+        } else {
+            alert('At least one item is required');
+        }
+    });
+
+    // Calculate row total when qty or price changes
+    $(document).on('input', '.item-qty, .item-price', function() {
+        const row = $(this).closest('tr');
+        const qty = parseFloat(row.find('.item-qty').val()) || 0;
+        const price = parseFloat(row.find('.item-price').val()) || 0;
+        const total = (qty * price).toFixed(2);
+        row.find('.item-total').val(total);
+        calculateTotals();
+    });
+
+    // Check VIP status
+    $('#checkVipBtn').click(function() {
+        const phone = $('#phone').val();
+        if (!phone) {
+            alert('Please enter a phone number');
+            return;
+        }
+        
+        $.ajax({
+            url: '{% url "billing:check_vip_status" %}',
+            type: 'GET',
+            data: { 'phone': phone },
+            success: function(response) {
+                if (response.is_vip) {
+                    $('#vipStatus').html('<span class="text-success"><i class="fas fa-crown"></i> VIP Customer - ' + 
+                        response.discount_percent + '% discount will be applied</span>');
+                    $('#discountRow').show();
+                } else {
+                    $('#vipStatus').html('<span class="text-muted">Regular Customer</span>');
+                    $('#discountRow').hide();
+                }
+                calculateTotals();
+            },
+            error: function() {
+                alert('Error checking VIP status');
+            }
+        });
+    });
+
+    // Calculate all totals
+    function calculateTotals() {
+        let subtotal = 0;
+        
+        // Calculate subtotal from items
+        $('.item-row').each(function() {
+            const qty = parseFloat($(this).find('.item-qty').val()) || 0;
+            const price = parseFloat($(this).find('.item-price').val()) || 0;
+            subtotal += qty * price;
+        });
+        
+        // Apply VIP discount if applicable
+        let discount = 0;
+        const vipStatus = $('#vipStatus').text();
+        if (vipStatus.includes('VIP Customer')) {
+            const discountPercent = parseFloat(vipStatus.match(/(\d+)%/)[1]);
+            discount = (subtotal * discountPercent) / 100;
+            $('#discount').text('-₹' + discount.toFixed(2));
+        }
+        
+        const total = subtotal - discount;
+        
+        // Update display
+        $('#subtotal').text('₹' + subtotal.toFixed(2));
+        $('#total').text('₹' + total.toFixed(2));
+    }
+
+    // Form submission
+    $('#invoiceForm').on('submit', function(e) {
+        // Additional validation can be added here
+        if ($('.item-row').length === 0) {
+            e.preventDefault();
+            alert('Please add at least one item');
+            return false;
+        }
+        return true;
+    });
+});
+</script>
+{% endblock %}

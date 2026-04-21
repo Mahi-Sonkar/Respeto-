@@ -1,0 +1,82 @@
+<!-- templates/dashboard.html -->
+{% extends 'base.html' %}
+{% load humanize %}
+
+{% block title %}Dashboard - RESPETO{% endblock %}
+
+{% block content %}
+<div class="dashboard">
+    <h1 class="page-title">Dashboard</h1>
+    
+    <!-- Stats Cards -->
+    <div class="stats-grid">
+        <div class="stat-card">
+            <div class="stat-value">₹{{ today_sales|floatformat:2|intcomma }}</div>
+            <div class="stat-label">Today's Sales</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">₹{{ weekly_sales|floatformat:2|intcomma }}</div>
+            <div class="stat-label">This Week</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">₹{{ monthly_sales|floatformat:2|intcomma }}</div>
+            <div class="stat-label">This Month</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ total_customers|intcomma }}</div>
+            <div class="stat-label">Total Customers</div>
+        </div>
+        <div class="stat-card">
+            <div class="stat-value">{{ vip_customers|intcomma }}</div>
+            <div class="stat-label">VIP Customers</div>
+        </div>
+    </div>
+
+    <!-- Recent Invoices -->
+    <div class="card">
+        <div class="card-header">
+            <h2>Recent Invoices</h2>
+            <a href="{% url 'billing:create_invoice' %}" class="btn btn-primary">New Invoice</a>
+        </div>
+        <div class="table-responsive">
+            <table class="data-table">
+                <thead>
+                    <tr>
+                        <th>Invoice #</th>
+                        <th>Customer</th>
+                        <th>Date</th>
+                        <th>Amount</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for invoice in recent_invoices %}
+                    <tr>
+                        <td>{{ invoice.invoice_number }}</td>
+                        <td>{{ invoice.customer_name }}</td>
+                        <td>{{ invoice.date_created|date:"M d, Y" }}</td>
+                        <td>₹{{ invoice.total|floatformat:2 }}</td>
+                        <td>
+                            <span class="status-badge {% if invoice.is_paid %}status-paid{% else %}status-pending{% endif %}">
+                                {% if invoice.is_paid %}Paid{% else %}Pending{% endif %}
+                            </span>
+                        </td>
+                        <td>
+                            <a href="{% url 'billing:view_invoice' invoice.id %}" class="btn btn-sm">View</a>
+                        </td>
+                    </tr>
+                    {% empty %}
+                    <tr>
+                        <td colspan="6" class="text-center">No invoices found</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+        <div class="card-footer">
+            <a href="{% url 'billing:invoice_list' %}" class="btn btn-sm">View All Invoices</a>
+        </div>
+    </div>
+</div>
+{% endblock %}

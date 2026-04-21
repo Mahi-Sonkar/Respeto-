@@ -1,0 +1,79 @@
+<!-- templates/customers/customer_list.html -->
+{% extends 'base.html' %}
+{% load static %}
+
+{% block title %}Customers - RESPETO{% endblock %}
+
+{% block content %}
+<div class="page-header">
+    <h1>Customers</h1>
+    <div class="header-actions">
+        <a href="{% url 'customers:add_customer' %}" class="btn btn-primary">Add Customer</a>
+    </div>
+</div>
+
+<div class="card">
+    <div class="card-header">
+        <form method="get" class="search-form">
+            <input type="text" name="q" value="{{ query }}" placeholder="Search customers..." class="search-input">
+            <button type="submit" class="btn">Search</button>
+        </form>
+    </div>
+    
+    <div class="table-responsive">
+        <table class="data-table">
+            <thead>
+                <tr>
+                    <th>Name</th>
+                    <th>Phone</th>
+                    <th>Email</th>
+                    <th>Type</th>
+                    <th>Total Spent</th>
+                    <th>Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                 <td>
+        {% if customer.customer_type == 'vip' %}
+        <span class="vip-badge">VIP</span>
+        {% else %}
+        <span class="text-muted">Regular</span>
+        {% endif %}
+    </td>
+                {% for customer in customers %}
+                <tr class="{% if customer.customer_type == 'vip' %}vip-customer{% endif %}">
+                    <td>
+                        <div class="customer-info">
+                            {% if customer.photo %}
+                            <img src="{{ customer.photo.url }}" alt="{{ customer.name }}" class="customer-avatar">
+                            {% else %}
+                            <div class="avatar-placeholder">{{ customer.name|slice:":1"|upper }}</div>
+                            {% endif %}
+                            <span>{{ customer.name }}</span>
+                        </div>
+                    </td>
+                    <td>{{ customer.phone }}</td>
+                    <td>{{ customer.email|default:"-" }}</td>
+                    <td>
+                        {% if customer.customer_type == 'vip' %}
+                        <span class="vip-badge">VIP</span>
+                        {% else %}
+                        Regular
+                        {% endif %}
+                    </td>
+                    <td>₹{{ customer.total_purchases|floatformat:2|default:"0.00" }}</td>
+                    <td>
+                        <a href="{% url 'customers:customer_detail' customer.pk %}" class="btn btn-sm">View</a>
+                        <a href="{% url 'customers:edit_customer' customer.pk %}" class="btn btn-sm">Edit</a>
+                    </td>
+                </tr>
+                {% empty %}
+                <tr>
+                    <td colspan="6" class="text-center">No customers found</td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>
+{% endblock %}

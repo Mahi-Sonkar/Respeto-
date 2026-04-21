@@ -1,0 +1,78 @@
+<!-- templates/customers/check_vip.html -->
+{% extends 'base.html' %}
+
+{% block title %}Check VIP Status - RESPETO{% endblock %}
+
+{% block content %}
+<div class="card">
+    <div class="card-header">
+        <h1>Check VIP Status</h1>
+    </div>
+    <div class="card-body">
+        <form method="get" class="vip-check-form">
+            <div class="form-group">
+                <label for="phone">Enter Customer Phone Number</label>
+                <div class="input-group">
+                    <input type="text" name="phone" id="phone" value="{{ phone }}" 
+                           class="form-control" placeholder="e.g. 9876543210" required>
+                    <button type="submit" class="btn btn-primary">Check</button>
+                </div>
+            </div>
+        </form>
+
+        {% if phone %}
+        <div class="vip-result {% if is_vip %}vip{% else %}not-vip{% endif %}">
+            {% if customer %}
+                <h3>
+                    {% if is_vip %}
+                    <span class="vip-badge">VIP Customer Found!</span>
+                    {% else %}
+                    Customer Found (Not VIP)
+                    {% endif %}
+                </h3>
+                
+                <div class="customer-info">
+                    <div class="info-group">
+                        <div class="info-label">Name</div>
+                        <div class="info-value">{{ customer.name }}</div>
+                    </div>
+                    
+                    <div class="info-group">
+                        <div class="info-label">Phone</div>
+                        <div class="info-value">{{ customer.phone }}</div>
+                    </div>
+                    
+                    {% if is_vip %}
+                    <div class="info-group">
+                        <div class="info-label">VIP Since</div>
+                        <div class="info-value">{{ vip_details.vip_since|date:"M d, Y" }}</div>
+                    </div>
+                    
+                    <div class="info-group">
+                        <div class="info-label">Total Discount Availed</div>
+                        <div class="info-value">₹{{ vip_details.total_discount_availed|floatformat:2 }}</div>
+                    </div>
+                    
+                    <div class="info-group">
+                        <div class="info-label">Last Visit</div>
+                        <div class="info-value">{{ vip_details.last_visit|date:"M d, Y"|default:"Never" }}</div>
+                    </div>
+                    {% endif %}
+                </div>
+                
+                <div class="actions">
+                    <a href="{% url 'billing:create_invoice' %}?customer={{ customer.pk }}" 
+                       class="btn btn-primary">Create Invoice</a>
+                    <a href="{% url 'customers:customer_detail' customer.pk %}" class="btn">View Profile</a>
+                </div>
+            {% else %}
+                <div class="not-found">
+                    <p>No customer found with this phone number.</p>
+                    <a href="{% url 'customers:add_customer' %}" class="btn btn-primary">Add New Customer</a>
+                </div>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
